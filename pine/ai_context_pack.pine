@@ -1,0 +1,37 @@
+//@version=5
+indicator("AI Context Pack", overlay=true, timeframe="", timeframe_gaps=true)
+
+emaF = input.int(20, "EMA fast")
+emaM = input.int(50, "EMA mid")
+emaS = input.int(200, "EMA slow")
+lenRSI = input.int(14, "RSI len")
+lenATR = input.int(14, "ATR len")
+secret = input.string("CHANGE_ME", "Secret (must match server)")
+
+ema20  = ta.ema(close, emaF)
+ema50  = ta.ema(close, emaM)
+ema200 = ta.ema(close, emaS)
+rsi    = ta.rsi(close, lenRSI)
+atr    = ta.atr(lenATR)
+atrPct = atr/close*100
+
+ph = ta.pivothigh(high, 5, 5)
+pl = ta.pivotlow(low, 5, 5)
+lastPH = nz(ph, high)
+lastPL = nz(pl, low)
+
+trend = ema50 > ema200 ? "up" : ema50 < ema200 ? "down" : "flat"
+t = str.format("{0,time,yyyy-MM-dd HH:mm}", time)
+
+json = str.format('{{"secret":"{0}","symbol":"{1}","tf":"{2}","time":"{3}","price":{4,number,#.########},'
+ + '"rsi":{5,number,#.##},"atrPct":{6,number,#.##},"ema20":{7,number,#.########},'
+ + '"ema50":{8,number,#.########},"ema200":{9,number,#.########},"trend":"{10}",'
+ + '"lastPH":{11,number,#.########},"lastPL":{12,number,#.########}}}',
+ secret, syminfo.ticker, timeframe.period, t, close, rsi, atrPct, ema20, ema50, ema200, trend, lastPH, lastPL)
+
+if barstate.isconfirmed
+    alert(json, alert.freq_once_per_bar_close)
+
+plot(ema20, color=color.new(color.blue, 0))
+plot(ema50, color=color.new(color.orange, 0))
+plot(ema200, color=color.new(color.purple, 0))
